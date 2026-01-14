@@ -16,7 +16,23 @@ const memberSchema = new mongoose.Schema({
   phone: {
     type: String,
     trim: true
-  }
+  },
+  issuedBooks: [
+    {
+      bookId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Book',
+        required: true
+      },
+      issueDate: {
+        type: Date,
+        default: Date.now
+      },
+      returnDate: {
+        type: Date
+      }
+    }
+  ]
 }, { 
   timestamps: true,
   _id: false  // Disable auto _id generation
@@ -48,5 +64,23 @@ memberSchema.pre('save', async function(next) {
     next(error);
   }
 });
+
+// Add a method to issue a book
+memberSchema.methods.issueBook = async function(bookId) {
+  try {
+    // Check if the book is already issued
+    const isAlreadyIssued = this.issuedBooks.some(book => book.bookId.toString() === bookId.toString());
+    if (isAlreadyIssued) {
+      throw new Error('Book is already issued to this member.');
+    }
+
+    // Add the book to issuedBooks
+    this.issuedBooks.push({ bookId });
+    await this.save();
+  } catch (error) {
+    console.error('Error issuing book:', error);
+    throw error;
+  }
+};
 
 module.exports = mongoose.model('Member', memberSchema);
